@@ -1,0 +1,56 @@
+Static body study asset, derived from output/base_body.glb of CharacterCreator
+https://github.com/kblood/CharacterCreator/tree/852e48f316b90a0937234886630e4fb4cdfd1f78
+MakeHuman and MPFB assets, CC0-1.0. The source author documents the body GLB license in LICENSE-NOTES.md at that revision. The original asset manifest is included alongside this file.
+The study uses the neutral base pose. Skinning and unused morph targets were removed for browser delivery.
+
+Detailed study revision
+The skin mesh includes a partial blend of the source muscle_max morph below the neck, one baked curved-edge subdivision pass, and short-range vertex occlusion. UV islands retain their original coordinates.
+The color map uses the original MakeHuman CC0 young_lightskinned_female_diffuse.png from skins/young_caucasian_female/ in the system asset pack:
+https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+The local derivative includes a 2048px anatomical normal map derived from local skin contrast, a roughness map, and a repeating 256px procedural pore normal used in the secondary specular lobe.
+The surface sculpt uses the source rig landmarks for localized relief across the hands, knees, shins, ankles, elbows and shoulder girdle. Nail bed color and roughness are localized to the distal phalanges in UV space. The displacements and their shading normals are baked into the static mesh.
+The optional tied hairstyle is the static reference pose of output/hair_ponytail01.glb from the same pinned CharacterCreator revision (MakeHuman hair/ponytail01, CC0). The portrait study includes authored local skin tint and softened brow and eyelash opacity.
+Hair vertex color and opacity are derived from the source root distance and hairline attributes.
+The scalp UV island is retouched in the female albedo, normal and roughness maps to remove baked stubble. The optional hairstyle is entirely on the separate ScalpHair mesh.
+
+Male study (body-male.glb)
+Derived from the same pinned CharacterCreator CC0 mesh and MakeHuman targets. The gender_male morph, a partial muscle morph and the corresponding corrective are baked into static geometry with the original UVs. The skin has a curved-edge subdivision pass and a normal map derived from the CC0 skins/young_caucasian_male/young_lightskinned_male_diffuse.png texture from the system asset pack linked above.
+The male geometry also includes small jaw/chin refinements and a localized upper-torso widening. Skin UV topology is retained.
+The male scalp UV island is retouched in the albedo and normal maps to remove baked stubble.
+
+Both models use localized pore and skin relief in the albedo and normal maps, with stronger detail near the hands, elbows and knees. Roughness maps vary the highlights and keep the scalp from looking glossy. Scalp color is blended into the forehead and temples within the existing UV island.
+
+Both static body meshes include a local sculpt of the elbow landmarks, forearm tendons, wrist bones, knuckles and finger folds. The shading normals were adjusted with the new surface. Vertex indices and UV coordinates are retained to keep the 2D maps aligned with the placement surface.
+
+High-resolution head and hand detail
+Both models include a local sculpt of the brow and upper eyelid, cheeks, nose, ears, and the nail plates and fingertips. Scalp color and surface relief are softened across the crown and temples, and the roughness map keeps the scalp matte and distinguishes the nail plates.
+
+Local left hand refinement
+The left hand and wrist of each model use adaptive edge subdivision. Curved edge midpoints round the finger outlines, and a small local sculpt defines the nail plates and cuticle folds. Shared edge positions remain welded at UV seams. Original UV vertices keep their coordinates and new UV vertices interpolate along the existing edges. Total skin triangle counts are 134874 for the male model and 129972 for the female model.
+
+High-resolution skin textures
+The color and normal atlases are 4096 × 4096. Low-amplitude pigment and pore variation are baked over the source skin tones, with strength varying across the face, torso, shoulders and joints. The 2048 × 2048 roughness map varies the specular response between skin regions. Scalp, lips, eyelids and nails use reduced pore detail. Geometry, UVs and other material maps are unchanged by this texture pass.
+
+Photographic skin detail
+High-frequency contrast from the following CC0 1.0 photographs is blended into the body color and normal maps. The photographs are filtered to reduce lighting gradients and isolated hairs. Anatomy masks control strength over shoulders, torso, arms, legs and face, and keep the scalp, lips and palms close to their authored textures. Roughness is adjusted independently of photographic highlights.
+
+- Bot1036, Human Skin.jpg, Wikimedia Commons. https://commons.wikimedia.org/wiki/File:Human_Skin.jpg
+- PPD, human skin, Pixnio. https://pixnio.com/textures-and-patterns/human-skin
+
+BodyStudy uses area lights and a shallow diffuse scattering approximation at grazing angles. The skin shader runs before the existing tattoo blend.
+
+Regional skin tone
+The base color is graded across the whole body. Shoulder and limb color, joint flush, and palm lightness use soft anatomy masks. Low-frequency variation is evaluated on the 3D surface to keep it consistent across UV seams. Roughness separates face and shoulder highlights from the matte scalp, elbows and knees. This pass changes only the color and roughness images.
+
+Smooth skin finish
+The photographic detail overlay has been removed. The base color and normal atlases suppress narrow strands and photographic crosshatching while retaining larger tonal and surface variation and defined facial features. The skin roughness atlas is softened and the color on either side of the back UV seam is blended. The geometry and tattoo UVs are preserved.
+
+Default body proportions
+The male body has a broader shoulder girdle, fuller pectoral area and narrower hips. The female body has a slimmer waist, wider hips and increased anterior chest volume. The changes are baked into the respective skin meshes; triangle indices, UVs and textures are retained.
+
+Female chest detail
+The albedo around the areolae is painted in the local surface planes to soften and round the contours. The bust size control grows the chest locally in three axes and uses an isotropic central patch to keep the pigment contours stable. The adjustment fades into the upper torso and reuses the original UVs.
+
+The neutral female mesh has a softer lower and lateral chest transition and a rounded profile. The adjustable size distributes more of its depth toward the lower transition. The base refinement changes only skin positions and normals.
+
+The transition at the sternum and under the chest is locally softened at neutral and increased sizes. The areola texture and its central geometry remain anchored.
