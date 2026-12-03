@@ -189,23 +189,6 @@ body {
 	@apply flex min-h-[3.25rem] items-center gap-2 border-b border-neutral-800 bg-neutral-900 px-2 py-1.5;
 }
 
-@media (max-width: 400px), (768px <= width <= 920px) {
-	.editor-back-action,
-	.editor-context-actions:not(:has([data-id="selection-context-menu"])) {
-		display: none;
-	}
-
-	.editor-global-actions {
-		order: -1;
-		gap: 2px;
-	}
-
-	:is(.editor-global-actions, .editor-selection-actions) > button {
-		width: 1.75rem;
-		height: 1.75rem;
-	}
-}
-
 .editor-panel-motion {
 	transition-property: width, grid-template-rows, opacity, translate;
 	transition-duration: 300ms;
@@ -528,12 +511,6 @@ body {
 	height: var(--editor-toolbar-button-size);
 }
 
-@media (max-width: 400px), (768px <= width <= 920px) {
-	.editor-floating-toolbar :is(.editor-global-actions, .editor-selection-actions) {
-		--editor-toolbar-button-size: 28px;
-	}
-}
-
 :root {
 	--editor-surface-radius: 20px;
 	--editor-glass-fill: linear-gradient(180deg, rgb(27 27 27 / 23%), rgb(10 10 10 / 37%));
@@ -563,7 +540,9 @@ body {
 }
 
 .editor-workspace {
+	inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 	--editor-toolbar-capsule-height: 46px;
+	--editor-side-panel-width: clamp(14rem, 28vw, 22rem);
 	--editor-uv-progress: 0;
 	--editor-panel-handoff: .36;
 	--editor-media-phase: clamp(0, var(--editor-uv-progress) / var(--editor-panel-handoff), 1);
@@ -595,13 +574,19 @@ body {
 
 .editor-media-panel-motion[aria-hidden='true'] { pointer-events: none; }
 
-@media (width >= 48rem) {
+@media (width >= 48rem), (width >= 34rem) and (height <= 32rem) and (orientation: landscape) {
 	.editor-media-panel-motion {
+		position: absolute;
+		inset: var(--editor-dock-top, 53px) 0 0 auto;
+		z-index: 20;
+		width: var(--editor-side-panel-width);
 		transform: translateX(calc(100% * var(--editor-media-slide)));
 	}
+
+	.editor-media-panel-inner, .editor-side-panel { height: 100%; }
 }
 
-@media (width < 48rem) {
+@media (width < 48rem) and ((width < 34rem) or (height > 32rem) or (orientation: portrait)) {
 	.editor-media-panel-motion {
 		grid-template-rows: 1fr;
 		transform: translateY(calc(100% * var(--editor-media-slide)));
@@ -609,6 +594,8 @@ body {
 	}
 
 	.editor-media-panel-motion[aria-hidden='true'] { grid-template-rows: 0fr; }
+	.editor-media-panel-inner { padding-block: 0; }
+	.editor-side-panel, .editor-side-panel-tabs { max-height: 36dvh; }
 
 	@media (prefers-reduced-motion: reduce) {
 		.editor-media-panel-motion { transition: none; }
@@ -616,10 +603,9 @@ body {
 }
 
 @media (width >= 80rem) {
-	.editor-workspace .editor-floating-toolbar > .editor-global-actions {
-		transform: translateX(calc(-1 * var(--editor-uv-width) * var(--editor-uv-slide)));
+	.editor-workspace .editor-floating-toolbar {
+		padding-right: calc(.5rem + var(--editor-uv-width) * var(--editor-uv-slide));
 	}
-
 }
 
 .editor-workspace[data-uv-moving='true'] :is(.editor-toolbar-hover, .editor-toolbar-tip) {
@@ -934,7 +920,7 @@ html, body { overflow-x: clip; }
 	transition: visibility 0s var(--editor-uv-duration);
 }
 
-@media (width >= 48rem) {
+@media (width >= 48rem), (width >= 34rem) and (height <= 32rem) and (orientation: landscape) {
 	.editor-media-reveal[aria-hidden='true'] {
 		visibility: visible;
 		transition: none;
@@ -945,7 +931,7 @@ html, body { overflow-x: clip; }
 	}
 }
 
-@media (width < 48rem) {
+@media (width < 48rem) and ((width < 34rem) or (height > 32rem) or (orientation: portrait)) {
 	.editor-media-reveal {
 		grid-template-rows: minmax(0, 1fr);
 		transition: grid-template-rows var(--editor-uv-duration) var(--editor-uv-easing);
@@ -957,10 +943,14 @@ html, body { overflow-x: clip; }
 	}
 
 	.editor-media-reveal > .editor-media-shell {
+		margin-block: .5rem;
 		transform: translateY(0);
-		transition: transform var(--editor-uv-duration) var(--editor-uv-easing);
+		transition: transform var(--editor-uv-duration) var(--editor-uv-easing), margin var(--editor-uv-duration) var(--editor-uv-easing);
 	}
-	.editor-media-reveal[aria-hidden='true'] > .editor-media-shell { transform: translateY(1rem); }
+	.editor-media-reveal[aria-hidden='true'] > .editor-media-shell {
+		margin-block: 0;
+		transform: translateY(1rem);
+	}
 
 	@starting-style {
 		.editor-media-reveal[aria-hidden='false'] > .editor-media-shell { transform: translateY(1rem); }
@@ -1076,10 +1066,6 @@ html, body { overflow-x: clip; }
 	flex-shrink: 0;
 }
 
-@media (max-width: 400px), (768px <= width <= 920px) {
-	.editor-workspace { --editor-toolbar-capsule-height: 38px; }
-}
-
 .editor-uv-fit-zones { height: 100%; }
 
 .editor-uv-fit-zones .editor-uv-zones-scroll {
@@ -1125,6 +1111,8 @@ html, body { overflow-x: clip; }
 }
 .model-mode-position {
 	left: var(--editor-model-center, 50%);
+	top: var(--editor-model-top, .5rem);
+	width: max-content;
 }
 .model-mode-position > [role="group"] { height: var(--editor-toolbar-capsule-height); }
 .model-variant-hover {
@@ -1139,8 +1127,66 @@ html, body { overflow-x: clip; }
 	.model-mode-position { opacity: calc(1 - var(--editor-uv-progress)); }
 	.editor-workspace[data-uv-open="true"] .model-mode-position { pointer-events: none; }
 }
-@media (max-width: 84rem) {
-	.model-mode-position { top: 3.8rem; }
+@media (width < 48rem) {
+	.editor-toolbar-media { flex-shrink: 0; }
+
+	.editor-floating-toolbar { justify-content: center; }
+
+	.editor-floating-toolbar .editor-global-actions {
+		order: -1;
+		margin-inline: auto;
+		justify-content: center;
+		border-radius: var(--editor-surface-radius);
+	}
+
+	.editor-context-actions:not(:has([data-id="selection-context-menu"], .editor-back-action > button:enabled)),
+	.editor-back-action:has(> button:disabled) { display: none; }
+
+	.editor-floating-toolbar :is(.editor-global-actions, .editor-selection-actions) {
+		--editor-toolbar-button-size: 40px;
+		--editor-toolbar-gap: 2px;
+	}
+
+	.editor-layers-panel {
+		position: absolute;
+		top: var(--editor-toolbar-bottom, 54px);
+		left: 8px;
+		z-index: 26;
+		width: min(13rem, calc(100% - 1rem));
+		margin: 0;
+	}
+
+	.editor-layers-panel[data-expanded='true'] {
+		top: calc(var(--editor-toolbar-bottom, 54px) + var(--editor-toolbar-capsule-height) + 4px);
+	}
+	.editor-layers-panel[data-expanded='false'] {
+		width: calc(var(--editor-toolbar-capsule-height) + 10px);
+	}
+
+	.editor-workspace[data-uv-open='true'] .editor-layers-panel { visibility: hidden; }
+	.model-mode-options > button { padding-inline: .5rem; }
+	.editor-scene-notice { font-size: .75rem; }
+}
+
+@media (width < 24rem) {
+	.model-mode-options > button {
+		padding-inline: .375rem;
+		font-size: .8125rem;
+	}
+}
+
+@media (34rem <= width < 48rem) and (height <= 32rem) and (orientation: landscape) {
+	.editor-floating-toolbar .editor-global-actions { --editor-toolbar-gap: 1px; }
+}
+
+@media (pointer: coarse) and (width >= 48rem) {
+	.editor-floating-toolbar :is(.editor-global-actions, .editor-selection-actions) {
+		--editor-toolbar-button-size: 42px;
+	}
+}
+
+@media (width < 64rem), (pointer: coarse) {
+	.editor-viewport-shortcuts { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
 	.model-mode-highlight { transition: none; }

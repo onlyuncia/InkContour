@@ -13,15 +13,18 @@ export function applySceneFrame(camera: PerspectiveCamera, frame: SceneFrame) {
 
 export function observeSceneFrame(editor: Editor, workspace: HTMLElement) {
 	const container = editor.containerElement
+	const stage = workspace.querySelector<HTMLElement>('.editor-stage')
 	const modelSelector = workspace.querySelector<HTMLElement>('.model-mode-position')
 	const toolbar = workspace.querySelector('.editor-floating-toolbar')
 	const actions = toolbar?.querySelector('.editor-global-actions')
+	const context = toolbar?.querySelector('.editor-context-actions')
 	const notices = workspace.querySelector<HTMLElement>('.editor-scene-notices')
 	const media = workspace.querySelector('[data-id="media-panel-transition"]')
 	const mediaReveal = media?.querySelector<HTMLElement>('.editor-media-reveal')
 	const mediaShell = mediaReveal?.querySelector('.editor-media-shell')
 	const layers = workspace.querySelector('.editor-layers-panel')
-	const rightDocked = matchMedia('(min-width: 48rem)')
+	const compact = matchMedia('(width < 48rem)')
+	const rightDocked = matchMedia('(width >= 48rem), (width >= 34rem) and (height <= 32rem) and (orientation: landscape)')
 	const mapDocked = matchMedia('(min-width: 80rem)')
 	const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 	let mediaProgress = mediaReveal?.getAttribute('aria-hidden') === 'false' ? 1 : 0
@@ -41,11 +44,13 @@ export function observeSceneFrame(editor: Editor, workspace: HTMLElement) {
 	}
 
 	function moveMedia(now: number) {
-		if (!rightDocked.matches || !mediaReveal) {
+		if (!mediaReveal) return
+		const target = mediaReveal.getAttribute('aria-hidden') === 'false' ? 1 : 0
+		if (!rightDocked.matches) {
+			mediaProgress = target
 			mediaTick = undefined
 			return
 		}
-		const target = mediaReveal.getAttribute('aria-hidden') === 'false' ? 1 : 0
 		if (reducedMotion.matches) mediaProgress = target
 		else if (mediaTick !== undefined) {
 			const step = Math.min(40, now - mediaTick) / mediaDuration
@@ -85,36 +90,45 @@ export function observeSceneFrame(editor: Editor, workspace: HTMLElement) {
 		moveMedia(now)
 		const bounds = container.getBoundingClientRect()
 		if (!bounds.width || !bounds.height) return
+		const workspaceBox = workspace.getBoundingClientRect()
+		const toolbarBottom = toolbar?.getBoundingClientRect().bottom ?? bounds.top
+		const toolbarHeight = toolbarBottom - workspaceBox.top
 		// Use each panel's current edge so reversing a transition follows its actual position.
 		const mapLeft = mapDocked.matches ? map?.getBoundingClientRect().left : undefined
 		const mediaLeft = rightDocked.matches && mediaShell && media
 			? Math.max(mediaShell.getBoundingClientRect().left, media.getBoundingClientRect().left)
 			: undefined
 		const right = Math.max(0, bounds.right - Math.min(mapLeft ?? bounds.right, mediaLeft ?? bounds.right))
-		const selectorBottom = modelSelector?.getBoundingClientRect().bottom ?? bounds.top
-		const toolbarBottom = toolbar?.getBoundingClientRect().bottom ?? bounds.top
+		let selectorBottom = bounds.top
+		if (modelSelector) {
+			const { width, height } = modelSelector.getBoundingClientRect()
+			const actionsBox = actions?.getBoundingClientRect()
+			const leftControls = Math.max(bounds.left, context?.getBoundingClientRect().right ?? 0, layers?.getBoundingClientRect().right ?? 0)
+			const sharesRow = !compact.matches && actionsBox && actionsBox.height <= height + 4 &&
+				actionsBox.left - leftControls >= width + 16
+			const selectorTop = sharesRow ? actionsBox.top : toolbarBottom
+			// A compact layout puts the layers button beside the selector, below the toolbar.
+			const minCenter = (sharesRow ? leftControls : bounds.left + (compact.matches ? 55 : 0)) + width / 2 + 8
+			const maxCenter = (sharesRow ? actionsBox.left : bounds.right) - width / 2 - 8
+			const desiredCenter = bounds.left + (bounds.width - right) / 2
+			const center = Math.min(maxCenter, Math.max(minCenter, desiredCenter))
+			modelSelector.style.setProperty('--editor-model-center', `${center - workspaceBox.left}px`)
+			modelSelector.style.setProperty('--editor-model-top', `${selectorTop - workspaceBox.top}px`)
+			selectorBottom = selectorTop + height
+		}
+		stage?.style.setProperty('--editor-toolbar-bottom', `${toolbarHeight}px`)
+		stage?.style.setProperty('--editor-dock-top', `${Math.max(toolbarBottom, selectorBottom) - workspaceBox.top}px`)
 		const top = Math.max(0, Math.max(selectorBottom, toolbarBottom) - bounds.top) + 16
 		const bottom = (notices?.offsetHeight ?? 0) + 28
 		const frame: SceneFrame = {
 			width: bounds.width, height: bounds.height, left: 16,
 			right: Math.min(right + 16, bounds.width * .65),
-			top: Math.min(top, bounds.height * .36),
+			top: Math.min(top, bounds.height * .55),
 			bottom: animateNoticeInset(Math.min(bottom, bounds.height * .26), now),
 		}
 		if (!lastFrame || (Object.keys(frame) as (keyof SceneFrame)[]).some(key => frame[key] !== lastFrame?.[key])) {
 			editor.setSceneFrame(frame)
 			lastFrame = frame
-		}
-		if (modelSelector) {
-			const workspaceLeft = workspace.getBoundingClientRect().left
-			const selectorBox = modelSelector.getBoundingClientRect()
-			const toolbarBox = actions?.getBoundingClientRect()
-			const sharesRow = toolbarBox && selectorBox.top < toolbarBox.bottom && selectorBox.bottom > toolbarBox.top
-			const desiredCenter = bounds.left - workspaceLeft + (bounds.width - right) / 2
-			const sceneCenter = sharesRow
-				? Math.max(selectorBox.width / 2 + 8, Math.min(desiredCenter, toolbarBox.left - workspaceLeft - selectorBox.width / 2 - 8))
-				: desiredCenter
-			modelSelector.style.setProperty('--editor-model-center', `${sceneCenter}px`)
 		}
 		if (notices) notices.style.right = `${right}px`
 		trackMotion()
@@ -123,7 +137,7 @@ export function observeSceneFrame(editor: Editor, workspace: HTMLElement) {
 	const schedule = () => { pending = true }
 	editor.beforeSceneRender = () => { if (pending) measure() }
 	const sizes = new ResizeObserver(schedule)
-	for (const element of [container, toolbar, actions, modelSelector, notices, media, map]) {
+	for (const element of [container, toolbar, actions, context, layers, modelSelector, notices, media, map]) {
 		if (element) sizes.observe(element)
 	}
 	const visibility = new MutationObserver(schedule)

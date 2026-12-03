@@ -424,7 +424,7 @@ export function EditorPanel({ fullBody, bodyPlacementBusy, bodySkin, bodyUvLayer
 	return (
 		<section
 			data-id="editor-panel"
-			className="max-h-[36dvh] w-full shrink-0 overflow-hidden md:h-full md:max-h-none"
+			className="editor-side-panel w-full shrink-0 overflow-hidden"
 		>
 			{viewing && viewingEntry && viewingShot && (
 				<dialog aria-labelledby="render-viewer-title"
@@ -512,7 +512,7 @@ export function EditorPanel({ fullBody, bodyPlacementBusy, bodySkin, bodyUvLayer
 					setVariantToDelete(null)
 				}}
 			/>
-			<Tabs value={activeTab} onValueChange={tab => onTabChange(tab as EditorPanelTab)} className="flex h-full max-h-[36dvh] min-h-0 flex-col md:max-h-none">
+			<Tabs value={activeTab} onValueChange={tab => onTabChange(tab as EditorPanelTab)} className="editor-side-panel-tabs flex h-full min-h-0 flex-col">
 				{selectorHost && createPortal(
 					<TabsList className="editor-toolbar-tabs relative grid items-stretch rounded-none bg-transparent p-0 ring-0">
 						<span aria-hidden="true" hidden={activeTab === 'model'} className="editor-media-pill pointer-events-none absolute inset-y-0 left-0 w-[var(--editor-toolbar-button-size)] rounded-full bg-[var(--editor-control-active)] transition-transform duration-200 motion-reduce:transition-none"

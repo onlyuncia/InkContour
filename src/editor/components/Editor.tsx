@@ -189,7 +189,7 @@ export function Editor({ projectId }: EditorProps) {
 					</div>
 				)}
 
-				<div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+				<div className="editor-stage flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
 					{editorStore.editor && <AppliedPiecesStack bodyState={fullBody ? bodyTattooState : undefined} />}
 					<div className="relative flex min-h-0 min-w-0 flex-1">
 						<div ref={mountRef} id="editor-container"
@@ -234,8 +234,8 @@ export function Editor({ projectId }: EditorProps) {
 						</div>
 					</div>
 					<div data-id="media-panel-transition" ref={(node) => { if (node) node.inert = uvVisible }} aria-hidden={uvVisible}
-						className="editor-media-panel-motion grid w-full shrink-0 overflow-clip md:absolute md:bottom-0 md:right-0 md:top-[53px] md:z-20 md:w-[clamp(19rem,28vw,22rem)]">
-						<div className="min-h-0 p-2 md:h-full md:w-[clamp(19rem,28vw,22rem)]">
+						className="editor-media-panel-motion grid w-full shrink-0 overflow-clip">
+						<div className="editor-media-panel-inner min-h-0 p-2">
 							<EditorPanel fullBody={fullBody} bodySkin={bodySkin} bodyUvLayers={bodyTattooState.uvLayers} variants={project.variants} hasWorkingCopy={project.hasWorkingCopy} onSaveVariant={project.saveVariant} onOpenVariant={project.openVariant} onDeleteVariant={project.deleteVariant}
 								activeTab={sidePanel.tab} lastVisibleTab={sidePanel.lastVisible} fromHeight={sidePanel.fromHeight}
 								onTabChange={changeSidePanel} modelSettingsRef={setModelSettingsHost}

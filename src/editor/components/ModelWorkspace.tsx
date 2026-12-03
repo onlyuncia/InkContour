@@ -97,7 +97,7 @@ export function ModelWorkspace({ model, onModelChange, bridge, images, onSkinRea
 	return <>
 		<div className="model-mode-position absolute left-1/2 top-2 z-[45] -translate-x-1/2" data-body={fullBody}>
 			<div role="group" aria-label={t('Model')} className="editor-glass-surface flex items-center gap-1 rounded-full p-1 text-neutral-100">
-				<div className="relative grid grid-cols-2">
+				<div className="model-mode-options relative grid grid-cols-2">
 					<span className="model-mode-highlight" style={{ transform: !fullBody ? 'translateX(100%)' : undefined }} />
 					{[true, false].map(body => <Button key={String(body)} variant="ghost" aria-pressed={fullBody === body} disabled={switchLocked}
 						className="relative rounded-full px-3" onClick={() => onModelChange({ ...model, mode: body ? 'body' : 'arm' })}>
