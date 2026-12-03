@@ -11,12 +11,12 @@ import {
 	Float32BufferAttribute,
 	Uint32BufferAttribute,
 	Vector3,
+	Matrix3,
 	Matrix4,
 	Triangle,
 	Raycaster,
 	Mesh,
 	MeshBasicMaterial,
-	Quaternion,
 	DoubleSide,
 } from 'three'
 
@@ -54,6 +54,7 @@ export class RaycastUVSearch implements UVSearchAlgorithm {
 		const bodyNormals = body.geometry.attributes.normal.array as Float32Array
 
 		const bodyMatrix = new Matrix4().fromArray(body.matrixWorldElements)
+		const bodyNormalMatrix = new Matrix3().getNormalMatrix(bodyMatrix)
 		const patchMatrix = new Matrix4().fromArray(patch.matrixWorldElements)
 		const patchMatrixInverse = patchMatrix.clone().invert()
 
@@ -109,14 +110,11 @@ export class RaycastUVSearch implements UVSearchAlgorithm {
 			rayOrigin.fromArray(bodyWorldPositions, bodyVertexIndex * 3)
 
 			// Ray direction: body normal transformed to world space
-			const bodyNormalLocal = new Vector3(
+			direction.set(
 				bodyNormals[bodyVertexIndex * 3],
 				bodyNormals[bodyVertexIndex * 3 + 1],
 				bodyNormals[bodyVertexIndex * 3 + 2]
-			).normalize()
-			direction.copy(bodyNormalLocal)
-			direction.applyQuaternion(new Quaternion().setFromRotationMatrix(bodyMatrix))
-			direction.normalize()
+			).applyNormalMatrix(bodyNormalMatrix)
 
 			// Raycast using Three.js Raycaster
 			raycaster.set(rayOrigin, direction)

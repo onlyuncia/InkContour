@@ -6,7 +6,7 @@ import { collectAffectedRegion, buildUvTransferResult } from '@/editor/services/
 import { GrowBoundaryEdgesModifier } from '@/editor/services/GrowBoundaryEdgesModifier'
 import { WorldSpaceUtils } from '@/editor/services/WorldSpaceUtils'
 import { MeshBVH } from 'three-mesh-bvh'
-import { BufferGeometry, Float32BufferAttribute, Uint32BufferAttribute, Vector3, Matrix4, Triangle, Quaternion, Box3 } from 'three'
+import { BufferGeometry, Float32BufferAttribute, Uint32BufferAttribute, Vector3, Matrix3, Matrix4, Triangle, Box3 } from 'three'
 
 /**
  * Closest-point UV search: BVH-accelerated alternative to RaycastUVSearch, same patch-centric
@@ -89,7 +89,8 @@ export class ClosestPointUVSearch implements UVSearchAlgorithm {
 		const bvhIndices = patchGeometry.index!.array as Uint32Array
 
 		const bodyWorldPositions = WorldSpaceUtils.toWorldSpace(bodyPositions, bodyMatrix)
-		const bodyRotation = new Quaternion().setFromRotationMatrix(bodyMatrix)
+		// The right arm reflects the skin mesh across X. The normal matrix preserves that reflection.
+		const bodyNormalMatrix = new Matrix3().getNormalMatrix(bodyMatrix)
 
 		const region = collectAffectedRegion(body)
 		const hits = new Map<number, UvSearchHit>()
@@ -113,8 +114,7 @@ export class ClosestPointUVSearch implements UVSearchAlgorithm {
 			queryPoint.fromArray(bodyWorldPositions, bodyVertexIndex * 3)
 			queryNormal
 				.set(bodyNormals[bodyVertexIndex * 3], bodyNormals[bodyVertexIndex * 3 + 1], bodyNormals[bodyVertexIndex * 3 + 2])
-				.applyQuaternion(bodyRotation)
-				.normalize()
+				.applyNormalMatrix(bodyNormalMatrix)
 
 			// Branch-and-bound closest-point traversal: intersectsBounds prunes any subtree whose box
 			// can't possibly beat the current closest distance, boundsTraverseOrder visits the nearer

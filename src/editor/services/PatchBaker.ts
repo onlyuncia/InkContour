@@ -113,7 +113,7 @@ export class PatchBaker {
 		const entry = list.getById(id)
 		try {
 			if (this.generationByEntry.get(id) !== jobId || entry?.kind !== 'drapedPatch') return
-			const hits = results.filter(({ geometry }) => geometry.attributes.position.count > 0)
+			const hits = results.filter(({ geometry }) => (geometry.index?.count ?? 0) >= 3)
 			if (!hits.length) return
 			const mask = this.regionMaskRasterizer.rasterize(this.editor.renderer, entry.mesh.geometry)
 
