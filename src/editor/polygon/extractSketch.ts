@@ -1,6 +1,8 @@
 const MAX_SIDE = 2048
+const MIN_COMPONENT_PIXELS = 8
+const MIN_COMPONENT_FRACTION = 0.0025
 
-/** Extracts the dominant dark drawing from a scan on light, even paper. */
+/** Extracts the drawing, including disconnected strokes, from a scan on light, even paper. */
 export async function extractSketch(url: string): Promise<string> {
 	const image = new Image()
 	image.src = url
@@ -39,20 +41,21 @@ export async function extractSketch(url: string): Promise<string> {
 		mask[i] = Number(data[offset + 3] > 100 && (transparent || paper - luminance(offset) > 27))
 	}
 	const queue = new Int32Array(mask.length)
-	let best = { size: 0, left: 0, top: 0, right: 0, bottom: 0 }
-	let subject = new Int32Array(0)
+	const components: { first: number; end: number; left: number; top: number; right: number; bottom: number }[] = []
+	let end = 0
+	let largest = 0
 	for (let start = 0; start < mask.length; start++) {
 		if (!mask[start]) continue
-		let size = 0
+		const first = end
 		const add = (index: number) => {
 			if (mask[index]) {
 				mask[index] = 0
-				queue[size++] = index
+				queue[end++] = index
 			}
 		}
 		add(start)
 		let left = width, top = height, right = 0, bottom = 0
-		for (let head = 0; head < size; head++) {
+		for (let head = first; head < end; head++) {
 			const index = queue[head], x = index % width, y = Math.floor(index / width)
 			left = Math.min(left, x)
 			top = Math.min(top, y)
@@ -62,21 +65,34 @@ export async function extractSketch(url: string): Promise<string> {
 				for (let nx = Math.max(0, x - 1); nx <= Math.min(width - 1, x + 1); nx++) add(ny * width + nx)
 			}
 		}
-		if (size > best.size) {
-			best = { size, left, top, right, bottom }
-			subject = queue.slice(0, size)
+		const size = end - first
+		if (size >= MIN_COMPONENT_PIXELS) {
+			components.push({ first, end, left, top, right, bottom })
+			largest = Math.max(largest, size)
 		}
 	}
-	if (best.size < 8) throw new Error('No distinct sketch found. Try selecting an area manually.')
+	if (!largest) throw new Error('No distinct sketch found. Try selecting an area manually.')
 
-	// Trace the exterior of the main shape. Bright pixels enclosed by it are
+	const minSize = Math.max(MIN_COMPONENT_PIXELS, largest * MIN_COMPONENT_FRACTION)
+	let left = width, top = height, right = 0, bottom = 0
+	for (const component of components) {
+		if (component.end - component.first < minSize) continue
+		left = Math.min(left, component.left)
+		top = Math.min(top, component.top)
+		right = Math.max(right, component.right)
+		bottom = Math.max(bottom, component.bottom)
+		if (!transparent) {
+			for (let i = component.first; i < component.end; i++) mask[queue[i]] = 1
+		}
+	}
+
+	// Trace the exterior of the retained strokes. Bright pixels enclosed by them are
 	// part of the drawing, for example white engraving lines inside a wing.
-	const padding = Math.max(2, Math.round(Math.max(best.right - best.left, best.bottom - best.top) * 0.035))
-	const x = Math.max(0, best.left - padding), y = Math.max(0, best.top - padding)
-	const cropWidth = Math.min(width, best.right + padding + 1) - x
-	const cropHeight = Math.min(height, best.bottom + padding + 1) - y
+	const padding = Math.max(2, Math.round(Math.max(right - left, bottom - top) * 0.035))
+	const x = Math.max(0, left - padding), y = Math.max(0, top - padding)
+	const cropWidth = Math.min(width, right + padding + 1) - x
+	const cropHeight = Math.min(height, bottom + padding + 1) - y
 	if (!transparent) {
-		for (const index of subject) mask[index] = 1
 		let tail = 0
 		const visit = (index: number) => {
 			if (mask[index] === 0) {
