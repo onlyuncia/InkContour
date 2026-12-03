@@ -254,7 +254,7 @@ export function EditorPanel({ fullBody, bodyPlacementBusy, bodySkin, bodyUvLayer
 				].join('\n'))
 			}
 			if (kind === 'master' && artistFiles.measures) {
-				const model = variant ? t(variant === 'male' ? 'Male body' : 'Female body') : t('Reference arm')
+				const model = variant ? t(variant === 'male' ? 'Male body' : 'Female body') : t(controller.project.getModel().armSide === 'right' ? 'Right arm' : 'Left arm')
 				const cm = (value: number) => `${value.toLocaleString(language, { maximumFractionDigits: 2 })} ${t('cm')}`
 				const measures = bodyMeasurements
 					? BODY_MEASUREMENT_FIELDS.flatMap(({ key, label }) => {

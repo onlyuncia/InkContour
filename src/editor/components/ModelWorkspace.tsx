@@ -32,7 +32,7 @@ export function ModelWorkspace({ model, onModelChange, bridge, images, onSkinRea
 	toggleSettings: () => void
 }) {
 	const { t, language } = useEditorLanguage()
-	const { variant } = model
+	const { variant, armSide = 'left' } = model
 	const fullBody = model.mode === 'body'
 	const [variantHover, setVariantHover] = useState<{ target: BodyVariant; open: boolean }>({ target: 'male', open: false })
 	const [sizingOpen, setSizingOpen] = useState(false)
@@ -104,7 +104,7 @@ export function ModelWorkspace({ model, onModelChange, bridge, images, onSkinRea
 						{t(body ? 'Full body' : 'Reference arm')}
 					</Button>)}
 				</div>
-				<div role="group" aria-label={t('Body variant')} className="relative flex gap-0.5 border-l border-white/10 pl-1"
+				{fullBody ? <div role="group" aria-label={t('Body variant')} className="relative flex gap-0.5 border-l border-white/10 pl-1"
 					onPointerLeave={closeVariantHover}
 					onBlur={event => {
 						if (!event.currentTarget.contains(event.relatedTarget)) closeVariantHover()
@@ -122,11 +122,20 @@ export function ModelWorkspace({ model, onModelChange, bridge, images, onSkinRea
 							onFocus={event => {
 								if (event.currentTarget.matches(':focus-visible')) setVariantHover({ target: option, open: true })
 							}}
-							onClick={() => onModelChange({ mode: 'body', variant: option })}>
+							onClick={() => onModelChange({ ...model, mode: 'body', variant: option })}>
 							{t(option === 'male' ? 'Male short' : 'Female short')}
 						</Button>
 					))}
-				</div>
+				</div> : <div role="group" aria-label={t('Arm side')} className="flex gap-0.5 border-l border-white/10 pl-1">
+					{(['left', 'right'] as const).map(side => (
+						<Button key={side} variant="ghost" size="sm" disabled={switchLocked}
+							className="size-7 rounded-full px-0 text-xs aria-pressed:bg-white/15"
+							aria-label={t(side === 'left' ? 'Left arm' : 'Right arm')}
+							aria-pressed={armSide === side} onClick={() => onModelChange({ ...model, armSide: side })}>
+							{t(side === 'left' ? 'Left short' : 'Right short')}
+						</Button>
+					))}
+				</div>}
 				<Button ref={settingsButton} type="button" variant="ghost" size="icon" aria-label={t('Model settings')}
 					aria-expanded={settingsOpen} aria-controls="editor-model-panel"
 					className="aria-expanded:bg-white/15" onClick={toggleSettings}>
@@ -180,7 +189,7 @@ export function ModelWorkspace({ model, onModelChange, bridge, images, onSkinRea
 						active={settingsOpen} blocked={switchLocked || !projectReady} hasTattoos={tattooState.hasTattoos}
 						preview={currentScene.previewSize} save={currentScene.saveSize} />
 				</div>}
-			</> : bridge && <ArmMeasurementsSettings bridge={bridge} active={settingsOpen} />}
+			</> : bridge && <ArmMeasurementsSettings key={armSide} bridge={bridge} active={settingsOpen} />}
 		</div>, settingsHost)}
 	</>
 }

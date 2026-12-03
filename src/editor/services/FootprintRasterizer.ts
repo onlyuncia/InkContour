@@ -22,6 +22,7 @@ import {
 export interface CircularProjection {
 	centers: Vector2[]
 	axis: Vector2
+	direction: number
 	bottom: number
 	height: number
 	sketchBounds: Vector4
@@ -74,6 +75,7 @@ export class FootprintRasterizer {
 				...(circular && {
 					centers: { value: circular.centers },
 					axis: { value: circular.axis },
+					direction: { value: circular.direction },
 					bottom: { value: circular.bottom },
 					height: { value: circular.height },
 					sketchBounds: { value: circular.sketchBounds },
@@ -113,6 +115,7 @@ export class FootprintRasterizer {
 				varying vec3 vBodyPoint;
 				uniform vec2 centers[CIRCULAR_ROWS];
 				uniform vec2 axis;
+				uniform float direction;
 				uniform float bottom;
 				uniform float height;
 				uniform vec4 sketchBounds;
@@ -127,7 +130,7 @@ export class FootprintRasterizer {
 					int low = min(int(row), CIRCULAR_ROWS - 2);
 					vec2 radial = vBodyPoint.xz - mix(centers[low], centers[low + 1], row - float(low));
 					vec2 polar = vec2(dot(radial, axis), dot(radial, vec2(-axis.y, axis.x)));
-					float u = fract(atan(polar.y, polar.x) / 6.28318530718);
+					float u = fract(atan(polar.y * direction, polar.x) / 6.28318530718);
 					vec2 sketchUV = mix(sketchBounds.xy, sketchBounds.zw, vec2(u, v));
 					vec2 maskUV = vec2((sketchBounds.x + sketchBounds.z) * 0.5, sketchUV.y);
 					#else

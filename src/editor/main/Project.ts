@@ -3,9 +3,12 @@ import type { BodyMeasurementSettings, BodyVariant } from '@/editor/services/Bod
 
 import type { BodyTattooSnapshots } from '@/editor/services/BodyTattooSnapshot'
 
+export type ArmSide = 'left' | 'right'
+
 export interface ProjectModel {
 	mode: 'arm' | 'body'
 	variant: BodyVariant
+	armSide?: ArmSide
 }
 
 export const DEFAULT_PROJECT_MODEL: ProjectModel = { mode: 'body', variant: 'male' }
@@ -43,7 +46,7 @@ export class Project {
 	}
 
 	public setModel(model: ProjectModel, save = true) {
-		if (model.mode === this.model.mode && model.variant === this.model.variant) return
+		if (model.mode === this.model.mode && model.variant === this.model.variant && (model.armSide ?? 'left') === (this.model.armSide ?? 'left')) return
 		this.model = model
 		for (const listener of this.modelListeners) listener()
 		if (save) this.notifyChanged()

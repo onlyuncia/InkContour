@@ -192,6 +192,7 @@ function projectModel(file: ProjectFile): ProjectModel {
 export function parseProject(value: unknown): ProjectFile {
 	if (!object(value) || value.format !== 'tattoo-sleeve-studio' || value.version !== 1 ||
 		(value.model !== undefined && (!object(value.model) || (value.model.mode !== 'arm' && value.model.mode !== 'body') ||
+			(value.model.armSide !== undefined && value.model.armSide !== 'left' && value.model.armSide !== 'right') ||
 			(value.model.variant !== 'male' && value.model.variant !== 'female'))) ||
 		(value.cameraView !== undefined && !validCameraView(value.cameraView)) ||
 		(value.armMeasurements !== undefined && !validArmMeasurements(value.armMeasurements)) ||
@@ -263,6 +264,7 @@ export async function restoreProject(bridge: ReactBridge, file: ProjectFile, isC
 		throw error
 	}
 
+	controller.setArmSide(projectModel(file).armSide ?? 'left', false)
 	controller.setArmMeasurements(file.armMeasurements ?? null, false)
 	controller.project.storedCameraView = file.cameraView ?? null
 	if (file.cameraView) editor.setCameraView(file.cameraView)

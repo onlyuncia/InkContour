@@ -229,7 +229,7 @@ export function Editor({ projectId }: EditorProps) {
 								uvVisible && 'editor-uv-panel-open'
 							)}>
 							<div className="h-full w-full p-2 xl:w-[var(--editor-uv-width)]">
-								{editorStore.editor && uvMounted && (fullBody ? <BodyUvPanel skin={bodySkin} layers={bodyTattooState.uvLayers} selectedLayerId={bodyTattooState.selectedLayerId} onSelectLayer={id => reactBridge?.editor.bodyLayers?.select(id, true)} modelFailed={bodyHint === 'Could not load the body model'} onReady={setUvReady} onClose={() => setUvOpen(false)} /> : <SleeveUvPanel editor={editorStore.editor} onReady={setUvReady} onClose={() => setUvOpen(false)} />)}
+								{editorStore.editor && uvMounted && (fullBody ? <BodyUvPanel skin={bodySkin} layers={bodyTattooState.uvLayers} selectedLayerId={bodyTattooState.selectedLayerId} onSelectLayer={id => reactBridge?.editor.bodyLayers?.select(id, true)} modelFailed={bodyHint === 'Could not load the body model'} onReady={setUvReady} onClose={() => setUvOpen(false)} /> : <SleeveUvPanel key={model.armSide ?? 'left'} editor={editorStore.editor} onReady={setUvReady} onClose={() => setUvOpen(false)} />)}
 							</div>
 						</div>
 					</div>
@@ -256,7 +256,10 @@ export function Editor({ projectId }: EditorProps) {
 							changeSidePanel('model')
 						}
 					}}
-					onHintChange={setBodyHint} onSkinReady={setBodySkin} model={model} onModelChange={next => currentProject?.setModel(next)} bridge={reactBridge} images={project.images} />
+					onHintChange={setBodyHint} onSkinReady={setBodySkin} model={model} onModelChange={next => {
+						armController?.setArmSide(next.armSide ?? 'left')
+						currentProject?.setModel(next)
+					}} bridge={reactBridge} images={project.images} />
 				{editorStore.editor && <RegionSelectionModal images={project.images} onSaveCutout={(id, cutoutUrl, cutoutSourceUrl) => {
 					project.updateImages((images) => images.map((image) => image.id === id ? { ...image, cutoutUrl, cutoutSourceUrl } : image))
 				}} />}

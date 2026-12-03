@@ -37,6 +37,8 @@ export function sameArmMeasurements(a: ArmMeasurements, b: ArmMeasurements): boo
 
 // Horizontal sections of the bundled model in its normalized coordinates.
 export const WRIST_Y = -0.825
+// The joint sits between the inner crease and the olecranon on the normalized scan.
+const ELBOW_JOINT_Y = 0.17
 const FOREARM_Y = 0.015
 const UPPER_ARM_Y = 0.615
 const SHOULDER_Y = 1.3
@@ -152,6 +154,14 @@ export class ArmMeasurementProfile {
 			: forearm + (upper - forearm) * smooth((y - FOREARM_Y) / (UPPER_ARM_Y - FOREARM_Y))
 	}
 
+	public poseJoints(measures: ArmMeasurements) {
+		const jointAt = (height: number) => {
+			const { x, z } = this.centerAt(height)
+			return this.mapPoint(new Vector3(x, height, z), this.defaults, measures)
+		}
+		return { elbow: jointAt(ELBOW_JOINT_Y), wrist: jointAt(WRIST_Y) }
+	}
+
 	public mapPoint(point: Vector3, from: ArmMeasurements, to: ArmMeasurements, legacy = false): Vector3 {
 		const oldLength = from.length / this.defaults.length
 		const newLength = to.length / this.defaults.length
@@ -204,23 +214,29 @@ export class ArmMeasurementProfile {
 		geometry.computeBoundingSphere()
 	}
 
-	public movePiece(mesh: Mesh, flat: MeshSnapshot | undefined, from: ArmMeasurements, to: ArmMeasurements, legacy = false): void {
+	public movePiece(mesh: Mesh, flat: MeshSnapshot | undefined, from: ArmMeasurements, to: ArmMeasurements, legacy = false, mirrored = false): void {
+		const map = (point: Vector3) => {
+			if (mirrored) point.x *= -1
+			this.mapPoint(point, from, to, legacy)
+			if (mirrored) point.x *= -1
+			return point
+		}
 		if (!flat) {
-			this.moveFlatPose(mesh, from, to, legacy)
+			this.moveFlatPose(mesh, map)
 			mesh.updateMatrixWorld(true)
 			return
 		}
 		const oldMatrix = new Matrix4().compose(mesh.position, mesh.quaternion, mesh.scale)
-		this.mapPoint(mesh.position, from, to, legacy)
+		map(mesh.position)
 		mesh.updateMatrixWorld(true)
 
-		this.moveFlatPose(flat, from, to, legacy)
+		this.moveFlatPose(flat, map)
 		const inverse = mesh.matrixWorld.clone().invert()
 		const position = mesh.geometry.getAttribute('position')
 		const point = new Vector3()
 		for (let i = 0; i < position.count; i++) {
 			point.fromBufferAttribute(position, i).applyMatrix4(oldMatrix)
-			this.mapPoint(point, from, to, legacy).applyMatrix4(inverse)
+			map(point).applyMatrix4(inverse)
 			position.setXYZ(i, point.x, point.y, point.z)
 		}
 		position.needsUpdate = true
@@ -229,12 +245,12 @@ export class ArmMeasurementProfile {
 		mesh.geometry.computeBoundingSphere()
 	}
 
-	private moveFlatPose(pose: Pick<MeshSnapshot, 'position' | 'quaternion' | 'scale'>, from: ArmMeasurements, to: ArmMeasurements, legacy: boolean): void {
+	private moveFlatPose(pose: Pick<MeshSnapshot, 'position' | 'quaternion' | 'scale'>, map: (point: Vector3) => Vector3): void {
 		const delta = 0.0001
 		const tangent = (axis: Vector3) => {
 			axis.applyQuaternion(pose.quaternion)
-			const a = this.mapPoint(pose.position.clone().addScaledVector(axis, delta), from, to, legacy)
-			const b = this.mapPoint(pose.position.clone().addScaledVector(axis, -delta), from, to, legacy)
+			const a = map(pose.position.clone().addScaledVector(axis, delta))
+			const b = map(pose.position.clone().addScaledVector(axis, -delta))
 			return a.sub(b).multiplyScalar(1 / (2 * delta))
 		}
 		const right = tangent(new Vector3(1, 0, 0))
@@ -245,6 +261,6 @@ export class ArmMeasurementProfile {
 		const orthogonalUp = new Vector3().crossVectors(normal, right)
 		pose.scale.y *= up.dot(orthogonalUp)
 		pose.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(right, orthogonalUp, normal))
-		this.mapPoint(pose.position, from, to, legacy)
+		map(pose.position)
 	}
 }

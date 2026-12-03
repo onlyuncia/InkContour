@@ -3,6 +3,7 @@ import { SurfaceTangentBasis } from '@/editor/lib/utils/SurfaceTangentBasis'
 import { WrapPreviewGhost } from '@/editor/lib/widget/WrapPreviewGhost'
 import { CIRCULAR_WRAP_COLUMNS, createCircularWrap } from '@/editor/main/CircularWrap'
 import { Editor } from '@/editor/main/Editor'
+import { poseArmGeometry, type ArmPose } from '@/editor/main/ArmPose'
 import { ArmMeasurementProfile, sameArmMeasurements } from '@/editor/main/ArmMeasurements'
 import type { ArmMeasurements } from '@/editor/main/ArmMeasurements'
 import { HistoryController } from '@/editor/main/HistoryController'
@@ -11,7 +12,9 @@ import { Piece } from '@/editor/main/PlacedMeshList'
 import { PlacedMeshRelaxer } from '@/editor/main/PlacedMeshRelaxer'
 import { PlacedMeshWrapper } from '@/editor/main/PlacedMeshWrapper'
 import { RegionMeshFactory } from '@/editor/main/RegionMeshFactory'
-import { Project } from '@/editor/main/Project'
+import { getCircularProjection } from '@/editor/services/CircularBake'
+import { mirrorArmPlacement } from '@/editor/main/mirrorArmPlacement'
+import { Project, type ArmSide } from '@/editor/main/Project'
 import { PlacementTool } from '@/editor/main/tools/PlacementTool'
 import { SelectTool } from '@/editor/main/tools/SelectTool'
 import { TransformTool } from '@/editor/main/tools/TransformTool'
@@ -59,6 +62,7 @@ export class EditorController {
 	} | null = null
 	private vertexPreviewId: string | null = null
 	private measurementProfile: ArmMeasurementProfile | null = null
+	private armSide: ArmSide = 'left'
 	private armMeasurements: ArmMeasurements | null = null
 
 	/** Live setting (not undo-tracked), read by SlideVertexInteractionHandler.computeFalloffWeights - see ReactBridge.setSlideVertexFalloffRadius. */
@@ -89,6 +93,24 @@ export class EditorController {
 
 	private getMeasurementProfile(): ArmMeasurementProfile {
 		return this.measurementProfile ??= new ArmMeasurementProfile(this.editor.previewMesh.mesh.geometry)
+	}
+
+	public setArmSide(side: ArmSide, mirrorPlacements = true): void {
+		if (side === this.armSide) return
+		this.armSide = side
+		const arm = this.editor.previewMesh.mesh
+		arm.scale.x = side === 'right' ? -1 : 1
+		arm.updateMatrixWorld(true)
+		this.editor.renderer.shadowMap.needsUpdate = true
+		if (!mirrorPlacements) return
+
+		const pieces = this.project.placedMeshList.getAll()
+		for (const piece of pieces) {
+			mirrorArmPlacement(piece.mesh)
+			if (piece.flatBackup) mirrorArmPlacement(piece.flatBackup)
+		}
+		this.editor.reactBridge.setSelectedPlacedMeshId(null)
+		this.historyController.clear()
 	}
 
 	public getSleeveLandmarkHeight(y: number): number {
@@ -125,12 +147,18 @@ export class EditorController {
 		return geometry
 	}
 
-	public previewArmMeasurements(measures: ArmMeasurements | null): void {
-		if (!measures) {
+	public previewArmMeasurements(measures: ArmMeasurements | null, pose?: ArmPose): void {
+		if (!measures && !pose) {
 			this.editor.setArmPreview(null)
 			return
 		}
-		this.editor.setArmPreview(this.makeArmGeometry(measures))
+		const geometry = this.makeArmGeometry(measures ?? this.armMeasurements)
+		if (pose) {
+			const profile = this.getMeasurementProfile()
+			const { elbow, wrist } = profile.poseJoints(measures ?? this.armMeasurements ?? profile.defaults)
+			poseArmGeometry(geometry, pose, elbow, wrist)
+		}
+		this.editor.setArmPreview(geometry)
 	}
 
 	public setArmMeasurements(measures: ArmMeasurements | null, movePieces: boolean): void {
@@ -145,7 +173,7 @@ export class EditorController {
 		profile.applyBody(next)
 		if (movePieces) {
 			for (const piece of this.project.placedMeshList.getAll()) {
-				profile.movePiece(piece.mesh, piece.flatBackup, previous, next)
+				profile.movePiece(piece.mesh, piece.flatBackup, previous, next, false, this.armSide === 'right')
 				if (piece.kind === 'drapedPatch' && piece.bakeDirty) {
 					this.editor.patchBaker.invalidate(piece.id)
 					if (piece.visible) this.editor.patchBaker.scheduleBake(piece.id)
@@ -447,7 +475,7 @@ export class EditorController {
 			source.quaternion.copy(piece.mesh.quaternion)
 			source.scale.copy(piece.mesh.scale)
 		}
-		return createCircularWrap(source, this.editor.previewMesh.mesh, piece.sourceShape, angle, offset)
+		return createCircularWrap(source, this.editor.previewMesh.mesh, piece.sourceShape, angle, offset, piece.circular ? getCircularProjection(piece.mesh)?.direction : undefined)
 	}
 
 	public changeCircularSeam(angle: number): boolean {

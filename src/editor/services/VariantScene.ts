@@ -13,6 +13,7 @@ export async function makeArmComparison(editor: Editor, file: ProjectFile): Prom
 	const group = new Group()
 	const original = editor.previewMesh
 	const arm = original.mesh.clone()
+	arm.scale.x = file.model?.armSide === 'right' ? -1 : 1
 	arm.geometry = editor.controller.makeArmGeometry(file.armMeasurements ?? null)
 	const materials = [arm.material].flat().map(material => material.clone())
 	for (const [index, material] of materials.entries()) {

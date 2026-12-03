@@ -1,4 +1,5 @@
 import type { Editor } from '@/editor/main/Editor'
+import { getCircularProjection } from './CircularBake'
 import { createCircularWrap } from '@/editor/main/CircularWrap'
 import { applyMeshSnapshot, snapshotMesh, type MeshSnapshot } from '@/editor/main/MeshSnapshot'
 import type { Piece } from '@/editor/main/PlacedMeshList'
@@ -47,7 +48,7 @@ export class MapPieceTransform {
 		}
 		const body = this.editor.previewMesh.mesh
 		const wrapped = this.piece.circular
-			? createCircularWrap(candidate, body, this.piece.sourceShape, this.seam + MathUtils.radToDeg(radians))
+			? createCircularWrap(candidate, body, this.piece.sourceShape, this.seam + MathUtils.radToDeg(radians), 0, getCircularProjection(this.piece.mesh)?.direction)
 			: this.previewWrapped(candidate, body)
 		if (!wrapped) return false
 		const ghost = new Mesh(wrapped, this.piece.mesh.material)

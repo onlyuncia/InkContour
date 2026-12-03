@@ -13,6 +13,8 @@ export function getCircularProjection(patch: Mesh): CircularProjection | null {
 	const first = world(0)
 	const opposite = world(CIRCULAR_WRAP_COLUMNS / 2)
 	const axis = new Vector2(first.x - opposite.x, first.z - opposite.z).normalize()
+	const quarter = world(CIRCULAR_WRAP_COLUMNS / 4).sub(first)
+	const direction = Math.sign(axis.x * quarter.z - axis.y * quarter.x) || 1
 	const centers: Vector2[] = []
 	for (let i = 0; i < positions.count; i += stride) {
 		const start = world(i)
@@ -23,7 +25,7 @@ export function getCircularProjection(patch: Mesh): CircularProjection | null {
 	const height = world(positions.count - 1).y - first.y
 	if (height <= 0 || !axis.lengthSq()) return null
 	return {
-		centers, axis, bottom: first.y, height,
+		centers, axis, direction, bottom: first.y, height,
 		sketchBounds: new Vector4(uv.getX(0), uv.getY(0), uv.getX(stride - 1), uv.getY(uv.count - 1)),
 	}
 }

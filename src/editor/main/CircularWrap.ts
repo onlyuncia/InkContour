@@ -5,7 +5,7 @@ export const CIRCULAR_WRAP_COLUMNS = 96
 export const CIRCULAR_WRAP_MAX_ROWS = 48
 
 /** Closed rings sampled from horizontal sections of the body mesh. */
-export function createCircularWrap(flat: Mesh, body: Mesh, shape: RegionShape, seamDegrees: number, surfaceOffset = 0): BufferGeometry | null {
+export function createCircularWrap(flat: Mesh, body: Mesh, shape: RegionShape, seamDegrees: number, surfaceOffset = 0, direction = 1): BufferGeometry | null {
 	if (shape.kind !== 'aarect') return null
 	const [a, b] = shape.points
 	const u0 = Math.min(a.x, b.x), u1 = Math.max(a.x, b.x)
@@ -46,7 +46,7 @@ export function createCircularWrap(flat: Mesh, body: Mesh, shape: RegionShape, s
 		const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2
 		const rowStart = positions.length
 		for (let column = 0; column < columns; column++) {
-			const angle = seamDegrees * Math.PI / 180 + column / columns * Math.PI * 2
+			const angle = seamDegrees * Math.PI / 180 + direction * column / columns * Math.PI * 2
 			const dx = Math.cos(angle), dz = Math.sin(angle)
 			let radius = -Infinity
 			for (const [p, q] of contour) {
@@ -69,7 +69,8 @@ export function createCircularWrap(flat: Mesh, body: Mesh, shape: RegionShape, s
 		for (let column = 0; column < columns; column++) {
 			const lower = (row - 1) * (columns + 1) + column
 			const upper = lower + columns + 1
-			triangles.push(lower, upper, lower + 1, lower + 1, upper, upper + 1)
+			if (direction > 0) triangles.push(lower, upper, lower + 1, lower + 1, upper, upper + 1)
+			else triangles.push(lower, lower + 1, upper, lower + 1, upper + 1, upper)
 		}
 	}
 	const geometry = new BufferGeometry()
